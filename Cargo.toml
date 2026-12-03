@@ -1,0 +1,10 @@
+[package]
+name = "shrincs"
+version = "0.0.1"
+edition = "2024"
+description = "Scaffold for a Rust implementation of the draft SHRINCS hash-based signature scheme"
+license = "MIT"
+readme = "README.md"
+keywords = ["shrincs", "hash-based", "signatures", "post-quantum"]
+categories = ["cryptography"]
+include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE"]
