@@ -19,6 +19,9 @@ const SPHX_LAYER_COUNT: usize = 5;
 const SPHX_XMSS_HEIGHT: usize = 9;
 const SPHX_FORS_HEIGHT: usize = 13;
 const SPHX_FORS_COUNT: usize = 10;
+pub(crate) const FORS_DIGEST_SIZE: usize = (SPHX_FORS_COUNT * SPHX_FORS_HEIGHT).div_ceil(8);
+pub(crate) const SPHX_TREE_INDEX_BITS: usize = SPHX_XMSS_HEIGHT * (SPHX_LAYER_COUNT - 1);
+pub(crate) const SPHX_LEAF_INDEX_BITS: usize = SPHX_XMSS_HEIGHT;
 const FORS_SIGNATURE_SIZE: usize = N * SPHX_FORS_COUNT * (SPHX_FORS_HEIGHT + 1);
 const HYPERTREE_SIGNATURE_SIZE: usize =
     SPHX_LAYER_COUNT * N * (WOTS_TW_CHAIN_COUNT + SPHX_XMSS_HEIGHT);

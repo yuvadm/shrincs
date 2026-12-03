@@ -3,9 +3,9 @@
 Rust scaffold for SHRINCS (Shrunken SPHINCS), a draft hash-based signature
 scheme that combines compact stateful signatures with a stateless signing path.
 
-**Version 0.0.1 is scaffolding only.** It has no dependencies, public API, or
-cryptographic implementation. The internal code encodes addresses and parses
-wire formats, but it cannot generate keys, sign, or verify.
+**This crate is not a usable SHRINCS implementation yet.** The internal code
+encodes addresses, parses wire formats, and derives stateless message digests.
+It has no public API and cannot generate keys, sign, or verify.
 
 ## Implementation plan
 
@@ -15,7 +15,9 @@ reference and test-vector generator, not production signing code.
 
 - Address serialization and structural parsing of public keys and signatures
   are in place, with tests for the draft encodings and malformed lengths and indices.
-- Port stateless verification next, checking against upstream test vectors.
+- Stateless digest derivation is tested against the Python reference. Next,
+  port FORS, WOTS-TW/XMSS, and hypertree verification and check the full stateless
+  signature against the upstream fixture.
 - Add the stateful verification path and key generation against the same draft
   revision before defining a public API.
 - Design stateful signing around durable, rollback-resistant state updates

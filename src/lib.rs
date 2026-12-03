@@ -1,14 +1,19 @@
 //! Scaffold for a Rust implementation of the draft SHRINCS signature scheme.
 //!
-//! Version 0.0.1 has no public API and implements no cryptography. It cannot
-//! generate keys, sign messages, or verify signatures.
+//! This crate has no public API and cannot generate keys, sign messages, or
+//! verify signatures yet.
 
 #![forbid(unsafe_code)]
 
-// Internal wire-format building blocks; the verifier will be their first caller.
+// Internal building blocks; the verifier will be their first caller.
 #[allow(dead_code)]
 mod address;
 #[allow(dead_code)]
 mod params;
 #[allow(dead_code)]
+mod stateless;
+#[allow(dead_code)]
 mod wire;
+
+#[cfg(test)]
+mod reference_tests;
