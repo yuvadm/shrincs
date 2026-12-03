@@ -4,7 +4,11 @@
 //! [`verify`]. The draft and this API may change. Key generation and signing
 //! are not exposed.
 
+#![no_std]
 #![forbid(unsafe_code)]
+
+#[cfg(test)]
+extern crate std;
 
 mod address;
 #[allow(dead_code)] // Key generation is intentionally not public yet.

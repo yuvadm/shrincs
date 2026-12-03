@@ -73,6 +73,7 @@ impl<'a> Signature<'a> {
 #[cfg(test)]
 mod tests {
     use super::{PublicKey, Signature};
+    use std::vec;
 
     #[test]
     fn public_key_splits_three_fields_and_requires_exact_length() {

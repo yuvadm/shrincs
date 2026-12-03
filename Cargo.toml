@@ -8,7 +8,7 @@ license = "MIT"
 readme = "README.md"
 repository = "https://github.com/yuvadm/shrincs"
 keywords = ["shrincs", "hash-based", "signatures", "post-quantum"]
-categories = ["cryptography"]
+categories = ["cryptography", "no-std::no-alloc"]
 include = ["/src/**", "/tests/verify.rs", "/tests/data/**", "/Cargo.toml", "/README.md", "/LICENSE"]
 
 [dependencies]

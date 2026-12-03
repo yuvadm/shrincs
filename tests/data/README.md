@@ -28,6 +28,10 @@ normalization, the file matches the tracked `keygen.csv.fp`:
 bb95274a3fdcca72c7743fe0f4336827e62bab92f8a048320edacfc0548f672a
 ```
 
+`keygen_depth_zero.csv` uses the same columns and the same pinned reference.
+Call `shrincs_keygen(bytes(range(48)), bytes([shape, 0]))` for each shape (`0`
+then `1`) and hex-encode the seed, structure, secret key, and public key.
+
 `interop.csv` adds a balanced signature with a two-byte leaf index and a
 255-byte context, plus stateful and stateless signatures over a binary message
 and context. The stateless case exercises fallback after stateful exhaustion.

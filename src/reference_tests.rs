@@ -1,3 +1,5 @@
+use std::vec::Vec;
+
 use crate::params::{
     FORS_SIGNATURE_SIZE, N, SPHX_XMSS_SIGNATURE_SIZE, WOTS_C_SIGNATURE_SIZE, WOTS_TW_CHAINS_SIZE,
 };
@@ -100,6 +102,22 @@ fn key_generation_matches_upstream_vectors() {
         count += 1;
     }
     assert_eq!(count, 6);
+}
+
+#[test]
+fn depth_zero_key_generation_matches_python() {
+    let rows = parse_rows(
+        include_str!("../tests/data/keygen_depth_zero.csv"),
+        "seed,structure,seckey,pubkey",
+    );
+    let rows: Vec<_> = rows.collect();
+    assert_eq!(rows.len(), 2);
+    for ([seed, structure, secret, public], shape) in rows.into_iter().zip([0, 1]) {
+        assert_eq!(structure, [shape, 0]);
+        let pair = crate::keygen::derive(seed.as_slice().try_into().unwrap(), [shape, 0]).unwrap();
+        assert_eq!(pair.secret.as_slice(), secret);
+        assert_eq!(pair.public.as_slice(), public);
+    }
 }
 
 #[test]

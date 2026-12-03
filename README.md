@@ -3,7 +3,7 @@
 Experimental Rust verifier for the [draft SHRINCS signature scheme][spec].
 The public API supports stateful and stateless verification only. It does not
 provide key generation, signing, or Bitcoin tapscript integration.
-Not for production use.
+The crate is `no_std` and does not require an allocator. Not for production use.
 
 ## Install
 
