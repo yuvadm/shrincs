@@ -15,8 +15,12 @@ impl TweakHash {
     }
 
     pub(crate) fn hash(&self, address: Address, parts: &[&[u8]]) -> [u8; N] {
+        self.hash_encoded(&address.to_bytes(), parts)
+    }
+
+    pub(crate) fn hash_encoded(&self, address: &[u8], parts: &[&[u8]]) -> [u8; N] {
         let mut hash = self.0.clone();
-        hash.update(address.to_bytes());
+        hash.update(address);
         for part in parts {
             hash.update(part);
         }

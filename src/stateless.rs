@@ -5,16 +5,16 @@ use sha2::{Digest, Sha256};
 use crate::address::{Address, AddressKind};
 use crate::params::{
     FORS_DIGEST_SIZE, FORS_SIGNATURE_SIZE, FORS_TREE_SIGNATURE_SIZE, N, SPHX_FORS_COUNT,
-    SPHX_FORS_HEIGHT, SPHX_LEAF_INDEX_BITS, SPHX_TREE_INDEX_BITS, SPHX_XMSS_SIGNATURE_SIZE,
-    WOTS_TW_CHAIN_BITS, WOTS_TW_CHAIN_COUNT, WOTS_TW_CHAIN_COUNT1, WOTS_TW_CHAIN_MAX,
-    WOTS_TW_CHAINS_SIZE, WOTS_TW_CHECKSUM_MAX,
+    SPHX_FORS_HEIGHT, SPHX_LEAF_INDEX_BITS, SPHX_SIGNATURE_SIZE, SPHX_TREE_INDEX_BITS,
+    SPHX_XMSS_SIGNATURE_SIZE, WOTS_TW_CHAIN_BITS, WOTS_TW_CHAIN_COUNT, WOTS_TW_CHAIN_COUNT1,
+    WOTS_TW_CHAIN_MAX, WOTS_TW_CHAINS_SIZE, WOTS_TW_CHECKSUM_MAX,
 };
 use crate::tweak::TweakHash;
-use crate::wire::{PublicKey, Signature};
+use crate::verify::{context_header, digit, merkle_root};
+use crate::wire::PublicKey;
 
 const TREE_INDEX_BYTES: usize = SPHX_TREE_INDEX_BITS.div_ceil(8);
 const LEAF_INDEX_BYTES: usize = SPHX_LEAF_INDEX_BITS.div_ceil(8);
-const MAX_MESSAGE_LEN: u64 = (1 << 61) - 384;
 
 pub(crate) struct StatelessDigest {
     pub(crate) fors: [u8; FORS_DIGEST_SIZE],
@@ -29,16 +29,13 @@ pub(crate) fn message_digest(
     context: &[u8],
     message: &[u8],
 ) -> Option<StatelessDigest> {
-    let context_len = u8::try_from(context.len()).ok()?;
-    if message.len() as u64 > MAX_MESSAGE_LEN {
-        return None;
-    }
+    let header = context_header(message, context)?;
 
     let mut inner = Sha256::new();
     inner.update(randomizer);
     inner.update(key.seed);
     inner.update(key.stateless_root);
-    inner.update([0, context_len]);
+    inner.update(header);
     inner.update(context);
     inner.update(key.stateful_root);
     inner.update(message);
@@ -65,17 +62,15 @@ pub(crate) fn message_digest(
     })
 }
 
-/// Returns false for malformed inputs, stateful signatures, or a root mismatch.
-pub(crate) fn verify(message: &[u8], signature: &[u8], context: &[u8], key: &[u8]) -> bool {
-    let Some(key) = PublicKey::parse(key) else {
-        return false;
-    };
-    let Some(Signature::Stateless(payload)) = Signature::parse(signature) else {
-        return false;
-    };
+pub(crate) fn verify(
+    message: &[u8],
+    payload: &[u8; SPHX_SIGNATURE_SIZE],
+    context: &[u8],
+    key: &PublicKey<'_>,
+) -> bool {
     let (randomizer, rest) = payload.split_first_chunk().unwrap();
     let (fors, hypertree) = rest.split_first_chunk().unwrap();
-    let Some(digest) = message_digest(&key, randomizer, context, message) else {
+    let Some(digest) = message_digest(key, randomizer, context, message) else {
         return false;
     };
     let hash = TweakHash::new(key.seed);
@@ -132,13 +127,19 @@ fn fors_root(
             index,
         });
         let leaf = hash.hash(leaf_address, &[preimage]);
-        root.copy_from_slice(&merkle_root(hash, leaf, index, path, |height, index| {
-            location.address(AddressKind::ForsTree {
-                keypair,
-                height,
-                index,
-            })
-        }));
+        root.copy_from_slice(&merkle_root(
+            hash,
+            leaf,
+            u64::from(index),
+            path,
+            |height, index| {
+                location.address(AddressKind::ForsTree {
+                    keypair,
+                    height: height as u32,
+                    index: index as u32,
+                })
+            },
+        ));
     }
     hash.hash(
         location.address(AddressKind::ForsRoots { keypair }),
@@ -149,9 +150,18 @@ fn fors_root(
 fn xmss_root(hash: &TweakHash, location: Location, signature: &[u8], message: &[u8; N]) -> [u8; N] {
     let (chains, path) = signature.split_at(WOTS_TW_CHAINS_SIZE);
     let leaf = wots_tw_root(hash, location, chains, message);
-    merkle_root(hash, leaf, location.leaf, path, |height, index| {
-        location.address(AddressKind::XmssTree { height, index })
-    })
+    merkle_root(
+        hash,
+        leaf,
+        u64::from(location.leaf),
+        path,
+        |height, index| {
+            location.address(AddressKind::XmssTree {
+                height: height as u32,
+                index: index as u32,
+            })
+        },
+    )
 }
 
 fn wots_tw_root(
@@ -194,31 +204,4 @@ fn wots_tw_root(
         location.address(AddressKind::WotsTwPk { keypair }),
         &[&tips],
     )
-}
-
-/// Extract `width` bits, most significant bit first, from a complete digit.
-fn digit(bytes: &[u8], width: usize, index: usize) -> u32 {
-    let start = width * index;
-    (start..start + width).fold(0, |value, bit| {
-        (value << 1) | u32::from((bytes[bit / 8] >> (7 - bit % 8)) & 1)
-    })
-}
-
-fn merkle_root(
-    hash: &TweakHash,
-    mut node: [u8; N],
-    mut index: u32,
-    path: &[u8],
-    address: impl Fn(u32, u32) -> Address,
-) -> [u8; N] {
-    for (level, sibling) in path.chunks_exact(N).enumerate() {
-        let parent = address(level as u32 + 1, index >> 1);
-        node = if index & 1 == 0 {
-            hash.hash(parent, &[&node, sibling])
-        } else {
-            hash.hash(parent, &[sibling, &node])
-        };
-        index >>= 1;
-    }
-    node
 }

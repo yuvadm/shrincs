@@ -13,9 +13,13 @@ const WOTS_TW_CHECKSUM_BITS: usize = WOTS_TW_CHECKSUM_MAX.ilog2() as usize + 1;
 pub(crate) const WOTS_TW_CHAIN_COUNT: usize =
     WOTS_TW_CHAIN_COUNT1 + WOTS_TW_CHECKSUM_BITS.div_ceil(WOTS_TW_CHAIN_BITS);
 pub(crate) const WOTS_TW_CHAINS_SIZE: usize = N * WOTS_TW_CHAIN_COUNT;
-const WOTS_C_CHAIN_BITS: usize = 4;
-const WOTS_C_CHAIN_COUNT: usize = (8 * N).div_ceil(WOTS_C_CHAIN_BITS);
-pub(crate) const WOTS_C_SIGNATURE_SIZE: usize = 2 + N * WOTS_C_CHAIN_COUNT;
+pub(crate) const WOTS_C_CHAIN_BITS: usize = 4;
+pub(crate) const WOTS_C_CHAIN_COUNT: usize = (8 * N).div_ceil(WOTS_C_CHAIN_BITS);
+pub(crate) const WOTS_C_CHAIN_MAX: u32 = (1 << WOTS_C_CHAIN_BITS) - 1;
+pub(crate) const WOTS_C_CONSTANT_SUM: u32 =
+    (WOTS_C_CHAIN_COUNT as u32 * WOTS_C_CHAIN_MAX).div_ceil(2);
+pub(crate) const WOTS_C_CHAINS_SIZE: usize = N * WOTS_C_CHAIN_COUNT;
+pub(crate) const WOTS_C_SIGNATURE_SIZE: usize = 2 + WOTS_C_CHAINS_SIZE;
 
 const SPHX_LAYER_COUNT: usize = 5;
 const SPHX_XMSS_HEIGHT: usize = 9;

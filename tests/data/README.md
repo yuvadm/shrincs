@@ -14,4 +14,10 @@ the SHA-256 of `test_vectors/signatures_valid.csv` matches the upstream tracked
 25e48a0ead2232b13102fb3f91c4fc75ca3400160dc05c94cb48ffbdffa548c4
 ```
 
+`stateful_deep.csv` is an additional fixture from that same reference. Use the
+`00ff` structure row from `keygen.csv` and call `shrincs_sign` with message
+`b"deep stateful path"`, context `b"fxmss"`, that row's secret key, state counter
+`254`, and `opt_rand=None`. The Python verifier accepts the resulting depth-255
+signature. Save only the same four public columns as above.
+
 [Python reference]: https://github.com/SHRINCS/shrincs-bip/tree/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7

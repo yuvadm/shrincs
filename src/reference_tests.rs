@@ -1,5 +1,8 @@
-use crate::params::{FORS_SIGNATURE_SIZE, N, SPHX_XMSS_SIGNATURE_SIZE, WOTS_TW_CHAINS_SIZE};
-use crate::stateless::{message_digest, verify};
+use crate::params::{
+    FORS_SIGNATURE_SIZE, N, SPHX_XMSS_SIGNATURE_SIZE, WOTS_C_SIGNATURE_SIZE, WOTS_TW_CHAINS_SIZE,
+};
+use crate::stateless::message_digest;
+use crate::verify::verify;
 use crate::wire::{PublicKey, Signature};
 
 fn decode_hex(s: &str) -> Vec<u8> {
@@ -11,9 +14,11 @@ fn decode_hex(s: &str) -> Vec<u8> {
 }
 
 fn fixtures() -> impl Iterator<Item = [Vec<u8>; 4]> {
-    let (header, rows) = include_str!("../tests/data/signatures.csv")
-        .split_once('\n')
-        .unwrap();
+    parse_fixtures(include_str!("../tests/data/signatures.csv"))
+}
+
+fn parse_fixtures(csv: &str) -> impl Iterator<Item = [Vec<u8>; 4]> {
+    let (header, rows) = csv.split_once('\n').unwrap();
     assert_eq!(header, "pubkey,message,ctx,signature");
     rows.lines().map(|row| {
         let fields: [Vec<u8>; 4] = row
@@ -137,8 +142,51 @@ fn stateless_verifier_accepts_reference_and_rejects_mutations() {
 }
 
 #[test]
-fn stateless_verifier_rejects_stateful_reference_signatures() {
-    for [key, message, context, signature] in fixtures().take(3) {
-        assert!(!verify(&message, &signature, &context, &key));
+fn stateful_verifier_accepts_reference_and_rejects_mutations() {
+    for [mut key, message, context, mut signature] in fixtures().take(3) {
+        assert!(verify(&message, &signature, &context, &key));
+        assert!(!verify(b"hellO", &signature, &context, &key));
+        assert!(!verify(&message, &signature, b"other context", &key));
+        assert!(!verify(&message, &signature, &[0; 256], &key));
+        for i in [0, N, 2 * N] {
+            key[i] ^= 1;
+            assert!(
+                !verify(&message, &signature, &context, &key),
+                "key byte {i}"
+            );
+            key[i] ^= 1;
+        }
+        // These three fixtures encode the leaf index in one byte.
+        let wots = 1 + N + 1;
+        for i in [
+            0,
+            1,
+            1 + N,
+            wots,
+            wots + 1,
+            wots + 2,
+            wots + WOTS_C_SIGNATURE_SIZE,
+            signature.len() - 1,
+        ] {
+            signature[i] ^= 1;
+            assert!(
+                !verify(&message, &signature, &context, &key),
+                "signature byte {i}"
+            );
+            signature[i] ^= 1;
+        }
     }
+}
+
+#[test]
+fn stateful_verifier_handles_paths_deeper_than_the_index_width() {
+    let [key, message, context, mut signature] =
+        parse_fixtures(include_str!("../tests/data/stateful_deep.csv"))
+            .next()
+            .unwrap();
+    assert_eq!(signature[0], 0);
+    assert!(verify(&message, &signature, &context, &key));
+    assert!(!verify(&message, &signature, b"", &key));
+    *signature.last_mut().unwrap() ^= 1;
+    assert!(!verify(&message, &signature, &context, &key));
 }
