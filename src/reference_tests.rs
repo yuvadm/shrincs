@@ -1,4 +1,5 @@
-use crate::stateless::message_digest;
+use crate::params::{FORS_SIGNATURE_SIZE, N, SPHX_XMSS_SIGNATURE_SIZE, WOTS_TW_CHAINS_SIZE};
+use crate::stateless::{message_digest, verify};
 use crate::wire::{PublicKey, Signature};
 
 fn decode_hex(s: &str) -> Vec<u8> {
@@ -79,4 +80,65 @@ fn stateless_digest_matches_python_reference() {
         assert_eq!((digest.tree_index, digest.leaf_index), (tree, leaf));
     }
     assert!(message_digest(&key, randomizer, &[0; 256], &message).is_none());
+}
+
+#[test]
+fn stateless_verifier_accepts_reference_and_rejects_mutations() {
+    let [key, message, context, mut signature] = fixtures().last().unwrap();
+    assert!(verify(&message, &signature, &context, &key));
+    assert!(!verify(b"hellO", &signature, &context, &key));
+    assert!(!verify(&message, &signature, b"other context", &key));
+    assert!(!verify(&message, &signature, &[0; 256], &key));
+    assert!(!verify(
+        &message,
+        &signature,
+        &context,
+        &key[..key.len() - 1]
+    ));
+    assert!(!verify(
+        &message,
+        &signature[..signature.len() - 1],
+        &context,
+        &key
+    ));
+
+    // Mutate each public-key field, including the stateful root bound into the stateless digest.
+    let mut wrong_key = key.clone();
+    for i in [0, N, 2 * N] {
+        wrong_key[i] ^= 1;
+        assert!(
+            !verify(&message, &signature, &context, &wrong_key),
+            "key byte {i}"
+        );
+        wrong_key[i] ^= 1;
+    }
+
+    let hypertree = 1 + N + FORS_SIGNATURE_SIZE;
+    // Indicator, randomizer, FORS secret and path, WOTS-TW, XMSS path, a later XMSS layer.
+    for i in [
+        0,
+        1,
+        1 + N,
+        1 + 2 * N,
+        hypertree,
+        hypertree + WOTS_TW_CHAINS_SIZE,
+        hypertree + SPHX_XMSS_SIGNATURE_SIZE,
+        signature.len() - 1,
+    ] {
+        signature[i] ^= 1;
+        assert!(
+            !verify(&message, &signature, &context, &key),
+            "signature byte {i}"
+        );
+        signature[i] ^= 1;
+    }
+    signature.push(0);
+    assert!(!verify(&message, &signature, &context, &key));
+}
+
+#[test]
+fn stateless_verifier_rejects_stateful_reference_signatures() {
+    for [key, message, context, signature] in fixtures().take(3) {
+        assert!(!verify(&message, &signature, &context, &key));
+    }
 }

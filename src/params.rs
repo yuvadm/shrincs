@@ -5,25 +5,28 @@ pub(crate) const PUBLIC_KEY_SIZE: usize = 3 * N;
 pub(crate) const FXMSS_HEIGHT: u8 = 255;
 pub(crate) const FXMSS_INDEX_BITS: u32 = u64::BITS;
 
-const WOTS_TW_CHAIN_BITS: usize = 4;
-const WOTS_TW_CHAIN_COUNT1: usize = (8 * N).div_ceil(WOTS_TW_CHAIN_BITS);
-const WOTS_TW_CHECKSUM_MAX: usize = WOTS_TW_CHAIN_COUNT1 * ((1 << WOTS_TW_CHAIN_BITS) - 1);
+pub(crate) const WOTS_TW_CHAIN_BITS: usize = 4;
+pub(crate) const WOTS_TW_CHAIN_COUNT1: usize = (8 * N).div_ceil(WOTS_TW_CHAIN_BITS);
+pub(crate) const WOTS_TW_CHAIN_MAX: u32 = (1 << WOTS_TW_CHAIN_BITS) - 1;
+pub(crate) const WOTS_TW_CHECKSUM_MAX: u32 = WOTS_TW_CHAIN_COUNT1 as u32 * WOTS_TW_CHAIN_MAX;
 const WOTS_TW_CHECKSUM_BITS: usize = WOTS_TW_CHECKSUM_MAX.ilog2() as usize + 1;
-const WOTS_TW_CHAIN_COUNT: usize =
+pub(crate) const WOTS_TW_CHAIN_COUNT: usize =
     WOTS_TW_CHAIN_COUNT1 + WOTS_TW_CHECKSUM_BITS.div_ceil(WOTS_TW_CHAIN_BITS);
+pub(crate) const WOTS_TW_CHAINS_SIZE: usize = N * WOTS_TW_CHAIN_COUNT;
 const WOTS_C_CHAIN_BITS: usize = 4;
 const WOTS_C_CHAIN_COUNT: usize = (8 * N).div_ceil(WOTS_C_CHAIN_BITS);
 pub(crate) const WOTS_C_SIGNATURE_SIZE: usize = 2 + N * WOTS_C_CHAIN_COUNT;
 
 const SPHX_LAYER_COUNT: usize = 5;
 const SPHX_XMSS_HEIGHT: usize = 9;
-const SPHX_FORS_HEIGHT: usize = 13;
-const SPHX_FORS_COUNT: usize = 10;
+pub(crate) const SPHX_FORS_HEIGHT: usize = 13;
+pub(crate) const SPHX_FORS_COUNT: usize = 10;
 pub(crate) const FORS_DIGEST_SIZE: usize = (SPHX_FORS_COUNT * SPHX_FORS_HEIGHT).div_ceil(8);
 pub(crate) const SPHX_TREE_INDEX_BITS: usize = SPHX_XMSS_HEIGHT * (SPHX_LAYER_COUNT - 1);
 pub(crate) const SPHX_LEAF_INDEX_BITS: usize = SPHX_XMSS_HEIGHT;
-const FORS_SIGNATURE_SIZE: usize = N * SPHX_FORS_COUNT * (SPHX_FORS_HEIGHT + 1);
-const HYPERTREE_SIGNATURE_SIZE: usize =
-    SPHX_LAYER_COUNT * N * (WOTS_TW_CHAIN_COUNT + SPHX_XMSS_HEIGHT);
+pub(crate) const FORS_TREE_SIGNATURE_SIZE: usize = N * (SPHX_FORS_HEIGHT + 1);
+pub(crate) const FORS_SIGNATURE_SIZE: usize = SPHX_FORS_COUNT * FORS_TREE_SIGNATURE_SIZE;
+pub(crate) const SPHX_XMSS_SIGNATURE_SIZE: usize = WOTS_TW_CHAINS_SIZE + N * SPHX_XMSS_HEIGHT;
+pub(crate) const HYPERTREE_SIGNATURE_SIZE: usize = SPHX_LAYER_COUNT * SPHX_XMSS_SIGNATURE_SIZE;
 /// Size of the stateless payload, excluding the SHRINCS indicator.
 pub(crate) const SPHX_SIGNATURE_SIZE: usize = N + FORS_SIGNATURE_SIZE + HYPERTREE_SIGNATURE_SIZE;

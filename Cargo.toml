@@ -2,6 +2,7 @@
 name = "shrincs"
 version = "0.0.1"
 edition = "2024"
+rust-version = "1.85"
 description = "Scaffold for a Rust implementation of the draft SHRINCS hash-based signature scheme"
 license = "MIT"
 readme = "README.md"
