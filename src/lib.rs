@@ -4,3 +4,11 @@
 //! generate keys, sign messages, or verify signatures.
 
 #![forbid(unsafe_code)]
+
+// Internal wire-format building blocks; the verifier will be their first caller.
+#[allow(dead_code)]
+mod address;
+#[allow(dead_code)]
+mod params;
+#[allow(dead_code)]
+mod wire;
