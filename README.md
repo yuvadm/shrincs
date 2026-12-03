@@ -6,13 +6,34 @@ scheme that combines compact stateful signatures with a stateless signing path.
 **Experimental; not for production use.** The current public API verifies both
 stateless and stateful signatures. Key generation and signing are not exposed.
 
+## Usage
+
+Given a public key and signature from a compatible SHRINCS implementation,
+read their raw bytes and verify the exact message that was signed:
+
 ```rust
-let valid = shrincs::verify(message, signature, context, public_key);
+use std::{fs, io, process::ExitCode};
+
+fn main() -> io::Result<ExitCode> {
+    let message = fs::read("message.bin")?;
+    let signature = fs::read("signature.bin")?;
+    let public_key = fs::read("public-key.bin")?;
+    let context = b""; // Use the same context that was supplied when signing.
+
+    if shrincs::verify(&message, &signature, context, &public_key) {
+        println!("Signature is valid");
+        Ok(ExitCode::SUCCESS)
+    } else {
+        eprintln!("Signature is invalid");
+        Ok(ExitCode::FAILURE)
+    }
+}
 ```
 
-Pass the full serialized signature (including its indicator byte), the 48-byte
-public key, and the same context used when signing (`b""` for empty). Verification
-returns `false` for malformed inputs or invalid signatures and does not use signing state.
+Use the 48-byte public key and the full signature, including its leading
+indicator byte. Decode hex or Base64 first if your inputs are text-encoded.
+Verification returns `false` for malformed inputs or invalid signatures and
+requires no signing state.
 
 ## Implementation plan
 
