@@ -1,27 +1,22 @@
-//! Scaffold for a Rust implementation of the draft SHRINCS signature scheme.
+//! Verification for the draft SHRINCS hash-based signature scheme.
 //!
-//! This crate has internal verification and deterministic key generation, but
-//! no public API or signing.
+//! This experimental crate supports both stateless and stateful signatures via
+//! [`verify`]. The draft and this API may change. Key generation and signing
+//! are not exposed.
 
 #![forbid(unsafe_code)]
 
-// Keep the implementation internal until the public API is defined.
-#[allow(dead_code)]
 mod address;
-#[allow(dead_code)]
+#[allow(dead_code)] // Key generation is intentionally not public yet.
 mod keygen;
-#[allow(dead_code)]
 mod params;
-#[allow(dead_code)]
 mod stateful;
-#[allow(dead_code)]
 mod stateless;
-#[allow(dead_code)]
 mod tweak;
-#[allow(dead_code)]
 mod verify;
-#[allow(dead_code)]
 mod wire;
+
+pub use verify::verify;
 
 #[cfg(test)]
 mod reference_tests;

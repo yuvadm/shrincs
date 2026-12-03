@@ -33,6 +33,7 @@ pub(crate) enum AddressKind {
     ForsRoots {
         keypair: u32,
     },
+    #[allow(dead_code)] // Only used when signing.
     ForsPrf {
         keypair: u32,
         index: u32,

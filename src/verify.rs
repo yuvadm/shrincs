@@ -10,8 +10,25 @@ use crate::{
 
 const MAX_MESSAGE_LEN: u64 = (1 << 61) - 384;
 
-pub(crate) fn verify(message: &[u8], signature: &[u8], context: &[u8], key: &[u8]) -> bool {
-    match (PublicKey::parse(key), Signature::parse(signature)) {
+/// Verifies a serialized SHRINCS signature over `message` and `context`.
+///
+/// `signature` must include its leading indicator byte, which selects stateful
+/// or stateless verification. `public_key` is the 48-byte encoding of the public
+/// seed, stateless root, and stateful root, in that order. Pass `b""` for an empty
+/// context; otherwise use the exact context supplied when signing.
+///
+/// Returns `false` for invalid signatures or malformed inputs, including a
+/// context longer than 255 bytes or a message longer than `2^61 - 384` bytes.
+/// The function does not require or update signing state.
+///
+/// This API follows a draft specification and is experimental.
+///
+/// ```
+/// assert!(!shrincs::verify(b"hello", b"", b"", &[0; 48]));
+/// ```
+#[must_use]
+pub fn verify(message: &[u8], signature: &[u8], context: &[u8], public_key: &[u8]) -> bool {
+    match (PublicKey::parse(public_key), Signature::parse(signature)) {
         (Some(key), Some(Signature::Stateless(sig))) => {
             stateless::verify(message, sig, context, &key)
         }

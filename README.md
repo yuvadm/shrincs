@@ -1,10 +1,18 @@
 # shrincs
 
-Rust scaffold for SHRINCS (Shrunken SPHINCS), a draft hash-based signature
+Experimental Rust verifier for SHRINCS (Shrunken SPHINCS), a draft hash-based signature
 scheme that combines compact stateful signatures with a stateless signing path.
 
-**This crate is not ready for use.** It has internal stateless and stateful
-verification and deterministic key generation, but no public API or signing.
+**Experimental; not for production use.** The current public API verifies both
+stateless and stateful signatures. Key generation and signing are not exposed.
+
+```rust
+let valid = shrincs::verify(message, signature, context, public_key);
+```
+
+Pass the full serialized signature (including its indicator byte), the 48-byte
+public key, and the same context used when signing (`b""` for empty). Verification
+returns `false` for malformed inputs or invalid signatures and does not use signing state.
 
 ## Implementation plan
 
@@ -22,7 +30,7 @@ reference and test-vector generator, not production signing code.
   generation is capped at depth 10 to bound work; this does not limit verification.
 - Additional Python interoperability fixtures cover binary messages and
   contexts, the maximum context length, a two-byte leaf index, and stateless
-  fallback. The next API milestone is a verification-only interface.
+  fallback.
 - Design stateful signing around durable, rollback-resistant state updates
   before exposing it. The Python reference does not manage signing state; see
   the upstream [state management guide].

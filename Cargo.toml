@@ -3,12 +3,12 @@ name = "shrincs"
 version = "0.0.1"
 edition = "2024"
 rust-version = "1.85"
-description = "Scaffold for a Rust implementation of the draft SHRINCS hash-based signature scheme"
+description = "Experimental verification for the draft SHRINCS hash-based signature scheme"
 license = "MIT"
 readme = "README.md"
 keywords = ["shrincs", "hash-based", "signatures", "post-quantum"]
 categories = ["cryptography"]
-include = ["/src/**", "/tests/data/**", "/Cargo.toml", "/README.md", "/LICENSE"]
+include = ["/src/**", "/tests/verify.rs", "/tests/data/**", "/Cargo.toml", "/README.md", "/LICENSE"]
 
 [dependencies]
 sha2 = { version = "0.10", default-features = false }
