@@ -18,6 +18,19 @@ impl TweakHash {
         self.hash_encoded(&address.to_bytes(), parts)
     }
 
+    pub(crate) fn chain(
+        &self,
+        mut node: [u8; N],
+        start: u32,
+        stop: u32,
+        address: impl Fn(u32) -> Address,
+    ) -> [u8; N] {
+        for step in start..stop {
+            node = self.hash(address(step), &[&node]);
+        }
+        node
+    }
+
     pub(crate) fn hash_encoded(&self, address: &[u8], parts: &[&[u8]]) -> [u8; N] {
         let mut hash = self.0.clone();
         hash.update(address);

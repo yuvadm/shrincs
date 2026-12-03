@@ -1,13 +1,15 @@
 //! Scaffold for a Rust implementation of the draft SHRINCS signature scheme.
 //!
-//! This crate has internal stateful and stateless verification, but no public
-//! API, key generation, or signing.
+//! This crate has internal verification and deterministic key generation, but
+//! no public API or signing.
 
 #![forbid(unsafe_code)]
 
-// Verification stays internal until the public API is defined.
+// Keep the implementation internal until the public API is defined.
 #[allow(dead_code)]
 mod address;
+#[allow(dead_code)]
+mod keygen;
 #[allow(dead_code)]
 mod params;
 #[allow(dead_code)]

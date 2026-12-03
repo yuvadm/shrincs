@@ -189,16 +189,14 @@ fn wots_tw_root(
         .zip(digits)
         .enumerate()
     {
-        tip.copy_from_slice(value);
-        for step in start..WOTS_TW_CHAIN_MAX {
-            let address = location.address(AddressKind::WotsTwHash {
+        let node = value.try_into().unwrap();
+        tip.copy_from_slice(&hash.chain(node, start, WOTS_TW_CHAIN_MAX, |step| {
+            location.address(AddressKind::WotsTwHash {
                 keypair,
                 chain: chain as u32,
                 hash: step,
-            });
-            let node = hash.hash(address, &[tip]);
-            tip.copy_from_slice(&node);
-        }
+            })
+        }));
     }
     hash.hash(
         location.address(AddressKind::WotsTwPk { keypair }),

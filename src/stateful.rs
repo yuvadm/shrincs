@@ -95,15 +95,13 @@ fn wots_c_root(
         .zip(digits)
         .enumerate()
     {
-        tip.copy_from_slice(value);
-        for step in start..WOTS_C_CHAIN_MAX {
-            let addr = address(AddressKind::WotsCHash {
+        let node = value.try_into().unwrap();
+        tip.copy_from_slice(&hash.chain(node, start, WOTS_C_CHAIN_MAX, |step| {
+            address(AddressKind::WotsCHash {
                 chain: chain as u32,
                 hash: step,
-            });
-            let node = hash.hash(addr, &[tip]);
-            tip.copy_from_slice(&node);
-        }
+            })
+        }));
     }
     Some(hash.hash(address(AddressKind::WotsCPk), &[&tips]))
 }

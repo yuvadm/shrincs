@@ -1,7 +1,9 @@
 //! Draft parameters needed to compute wire sizes.
 
 pub(crate) const N: usize = 16;
+pub(crate) const KEYGEN_SEED_SIZE: usize = 3 * N;
 pub(crate) const PUBLIC_KEY_SIZE: usize = 3 * N;
+pub(crate) const SECRET_KEY_SIZE: usize = 5 * N + 2;
 pub(crate) const FXMSS_HEIGHT: u8 = 255;
 pub(crate) const FXMSS_INDEX_BITS: u32 = u64::BITS;
 
@@ -21,8 +23,8 @@ pub(crate) const WOTS_C_CONSTANT_SUM: u32 =
 pub(crate) const WOTS_C_CHAINS_SIZE: usize = N * WOTS_C_CHAIN_COUNT;
 pub(crate) const WOTS_C_SIGNATURE_SIZE: usize = 2 + WOTS_C_CHAINS_SIZE;
 
-const SPHX_LAYER_COUNT: usize = 5;
-const SPHX_XMSS_HEIGHT: usize = 9;
+pub(crate) const SPHX_LAYER_COUNT: usize = 5;
+pub(crate) const SPHX_XMSS_HEIGHT: usize = 9;
 pub(crate) const SPHX_FORS_HEIGHT: usize = 13;
 pub(crate) const SPHX_FORS_COUNT: usize = 10;
 pub(crate) const FORS_DIGEST_SIZE: usize = (SPHX_FORS_COUNT * SPHX_FORS_HEIGHT).div_ceil(8);

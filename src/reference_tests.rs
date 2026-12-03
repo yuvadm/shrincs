@@ -18,8 +18,12 @@ fn fixtures() -> impl Iterator<Item = [Vec<u8>; 4]> {
 }
 
 fn parse_fixtures(csv: &str) -> impl Iterator<Item = [Vec<u8>; 4]> {
+    parse_rows(csv, "pubkey,message,ctx,signature")
+}
+
+fn parse_rows<'a>(csv: &'a str, expected_header: &str) -> impl Iterator<Item = [Vec<u8>; 4]> + 'a {
     let (header, rows) = csv.split_once('\n').unwrap();
-    assert_eq!(header, "pubkey,message,ctx,signature");
+    assert_eq!(header, expected_header);
     rows.lines().map(|row| {
         let fields: [Vec<u8>; 4] = row
             .split(',')
@@ -29,6 +33,42 @@ fn parse_fixtures(csv: &str) -> impl Iterator<Item = [Vec<u8>; 4]> {
             .unwrap();
         fields
     })
+}
+
+#[test]
+fn key_generation_matches_upstream_vectors() {
+    let rows = parse_rows(
+        include_str!("../tests/data/keygen.csv"),
+        "seed,structure,seckey,pubkey",
+    );
+    let mut count = 0;
+    for [seed, structure, secret, public] in rows {
+        let structure = structure.try_into().unwrap();
+        let pair = crate::keygen::derive(seed.as_slice().try_into().unwrap(), structure).unwrap();
+        assert_eq!(pair.secret.as_slice(), secret, "structure {structure:?}");
+        assert_eq!(pair.public.as_slice(), public, "structure {structure:?}");
+        count += 1;
+    }
+    assert_eq!(count, 6);
+}
+
+#[test]
+fn key_generation_rejects_invalid_or_unaffordable_structures() {
+    use crate::keygen::{KeygenError, derive};
+
+    let seed = [0; 48];
+    for structure in [[2, 0], [1, 65], [255, 255]] {
+        assert_eq!(
+            derive(&seed, structure).err(),
+            Some(KeygenError::InvalidStructure)
+        );
+    }
+    for depth in [11, 64] {
+        assert_eq!(
+            derive(&seed, [1, depth]).err(),
+            Some(KeygenError::BalancedDepthLimit)
+        );
+    }
 }
 
 #[test]

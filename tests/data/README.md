@@ -20,4 +20,12 @@ the SHA-256 of `test_vectors/signatures_valid.csv` matches the upstream tracked
 `254`, and `opt_rand=None`. The Python verifier accepts the resulting depth-255
 signature. Save only the same four public columns as above.
 
+`keygen.csv` is the upstream `test_vectors/keygen.csv` with LF line endings.
+All seeds and secret keys in it are public test data. Before line-ending
+normalization, the file matches the tracked `keygen.csv.fp`:
+
+```text
+bb95274a3fdcca72c7743fe0f4336827e62bab92f8a048320edacfc0548f672a
+```
+
 [Python reference]: https://github.com/SHRINCS/shrincs-bip/tree/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7
