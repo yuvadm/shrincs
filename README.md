@@ -20,7 +20,9 @@ reference and test-vector generator, not production signing code.
   balanced and unbalanced reference signatures, including a depth-255 path.
 - Deterministic key generation matches the upstream vectors. Balanced-tree
   generation is capped at depth 10 to bound work; this does not limit verification.
-- Define a public API after further interoperability testing.
+- Additional Python interoperability fixtures cover binary messages and
+  contexts, the maximum context length, a two-byte leaf index, and stateless
+  fallback. The next API milestone is a verification-only interface.
 - Design stateful signing around durable, rollback-resistant state updates
   before exposing it. The Python reference does not manage signing state; see
   the upstream [state management guide].

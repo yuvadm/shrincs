@@ -28,4 +28,13 @@ normalization, the file matches the tracked `keygen.csv.fp`:
 bb95274a3fdcca72c7743fe0f4336827e62bab92f8a048320edacfc0548f672a
 ```
 
+`interop.csv` adds a balanced signature with a two-byte leaf index and a
+255-byte context, plus stateful and stateless signatures over a binary message
+and context. The stateless case exercises fallback after stateful exhaustion.
+The generator verifies all three signatures in Python before emitting them:
+
+```sh
+python3 tests/data/gen_interop.py /path/to/pinned/shrincs-bip > tests/data/interop.csv
+```
+
 [Python reference]: https://github.com/SHRINCS/shrincs-bip/tree/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7

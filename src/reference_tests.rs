@@ -36,6 +36,56 @@ fn parse_rows<'a>(csv: &'a str, expected_header: &str) -> impl Iterator<Item = [
 }
 
 #[test]
+fn verifies_interop_vectors_and_rejects_mismatched_inputs() {
+    let rows: Vec<_> = parse_fixtures(include_str!("../tests/data/interop.csv")).collect();
+    let expected = [Some((246, 0x101)), Some((252, 0)), None];
+    assert_eq!(rows.len(), expected.len());
+
+    for (i, ([key, message, context, signature], leaf)) in rows.iter().zip(expected).enumerate() {
+        match (Signature::parse(signature), leaf) {
+            (Some(Signature::Stateful(sig)), Some((height, index))) => {
+                assert_eq!((sig.leaf_height, sig.leaf_index), (height, index));
+            }
+            (Some(Signature::Stateless(_)), None) => {}
+            _ => panic!("wrong signature kind for vector {i}"),
+        }
+        assert!(verify(message, signature, context, key), "vector {i}");
+
+        let mut wrong_message = message.clone();
+        wrong_message.push(0);
+        assert!(
+            !verify(&wrong_message, signature, context, key),
+            "vector {i}"
+        );
+        let mut wrong_context = context.clone();
+        wrong_context[0] ^= 1;
+        assert!(
+            !verify(message, signature, &wrong_context, key),
+            "vector {i}"
+        );
+        for [other_key, _, _, _] in &rows {
+            if key != other_key {
+                assert!(
+                    !verify(message, signature, context, other_key),
+                    "vector {i}"
+                );
+            }
+        }
+
+        // Neither branch accepts any proper prefix or any overlong encoding.
+        for end in 0..signature.len() {
+            assert!(
+                !verify(message, &signature[..end], context, key),
+                "vector {i}, length {end}"
+            );
+        }
+        let mut overlong = signature.clone();
+        overlong.push(0);
+        assert!(!verify(message, &overlong, context, key), "vector {i}");
+    }
+}
+
+#[test]
 fn key_generation_matches_upstream_vectors() {
     let rows = parse_rows(
         include_str!("../tests/data/keygen.csv"),
