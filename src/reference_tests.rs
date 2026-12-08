@@ -1,7 +1,8 @@
 use std::vec::Vec;
 
 use crate::params::{
-    FORS_SIGNATURE_SIZE, N, SPHX_XMSS_SIGNATURE_SIZE, WOTS_C_SIGNATURE_SIZE, WOTS_TW_CHAINS_SIZE,
+    FORS_SIGNATURE_SIZE, FXMSS_HEIGHT, FXMSS_INDEX_BITS, N, SPHX_XMSS_SIGNATURE_SIZE,
+    WOTS_C_SIGNATURE_SIZE, WOTS_TW_CHAINS_SIZE,
 };
 use crate::stateless::message_digest;
 use crate::verify::verify;
@@ -17,6 +18,12 @@ fn decode_hex(s: &str) -> Vec<u8> {
 
 fn fixtures() -> impl Iterator<Item = [Vec<u8>; 4]> {
     parse_fixtures(include_str!("../tests/data/signatures.csv"))
+}
+
+fn stateless_fixture() -> [Vec<u8>; 4] {
+    fixtures()
+        .find(|[_, _, _, signature]| signature.first() == Some(&FXMSS_HEIGHT))
+        .expect("missing stateless fixture")
 }
 
 fn parse_fixtures(csv: &str) -> impl Iterator<Item = [Vec<u8>; 4]> {
@@ -141,7 +148,14 @@ fn key_generation_rejects_invalid_or_unaffordable_structures() {
 
 #[test]
 fn parses_upstream_signature_vectors() {
-    let expected = [Some((254, 1)), Some((252, 1)), Some((250, 22)), None];
+    let expected = [
+        Some((254, 1)),
+        Some((252, 1)),
+        Some((250, 22)),
+        None,
+        Some((190, 1)),
+        Some((0, 1)),
+    ];
     let fixtures: Vec<_> = fixtures().collect();
     assert_eq!(fixtures.len(), expected.len());
     for ([key, _, _, signature], leaf) in fixtures.iter().zip(expected) {
@@ -159,7 +173,7 @@ fn parses_upstream_signature_vectors() {
 
 #[test]
 fn stateless_digest_matches_python_reference() {
-    let [key, message, context, signature] = fixtures().last().unwrap();
+    let [key, message, context, signature] = stateless_fixture();
     let key = PublicKey::parse(&key).unwrap();
     let Some(Signature::Stateless(payload)) = Signature::parse(&signature) else {
         panic!("expected a stateless fixture");
@@ -197,7 +211,7 @@ fn stateless_digest_matches_python_reference() {
 
 #[test]
 fn stateless_verifier_accepts_reference_and_rejects_mutations() {
-    let [key, message, context, mut signature] = fixtures().last().unwrap();
+    let [key, message, context, mut signature] = stateless_fixture();
     assert!(verify(&message, &signature, &context, &key));
     assert!(!verify(b"hellO", &signature, &context, &key));
     assert!(!verify(&message, &signature, b"other context", &key));
@@ -251,7 +265,10 @@ fn stateless_verifier_accepts_reference_and_rejects_mutations() {
 
 #[test]
 fn stateful_verifier_accepts_reference_and_rejects_mutations() {
-    for [mut key, message, context, mut signature] in fixtures().take(3) {
+    let mut count = 0;
+    for [mut key, message, context, mut signature] in
+        fixtures().filter(|[_, _, _, sig]| sig.first() != Some(&FXMSS_HEIGHT))
+    {
         assert!(verify(&message, &signature, &context, &key));
         assert!(!verify(b"hellO", &signature, &context, &key));
         assert!(!verify(&message, &signature, b"other context", &key));
@@ -264,8 +281,9 @@ fn stateful_verifier_accepts_reference_and_rejects_mutations() {
             );
             key[i] ^= 1;
         }
-        // These three fixtures encode the leaf index in one byte.
-        let wots = 1 + N + 1;
+        let leaf_depth = u32::from(FXMSS_HEIGHT - signature[0]);
+        let index_size = leaf_depth.min(FXMSS_INDEX_BITS).div_ceil(8) as usize;
+        let wots = 1 + N + index_size;
         for i in [
             0,
             1,
@@ -283,7 +301,9 @@ fn stateful_verifier_accepts_reference_and_rejects_mutations() {
             );
             signature[i] ^= 1;
         }
+        count += 1;
     }
+    assert_eq!(count, 5);
 }
 
 #[test]

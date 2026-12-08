@@ -11,7 +11,7 @@ the SHA-256 of `test_vectors/signatures_valid.csv` matches the upstream tracked
 `test_vectors/signatures_valid.csv.fp`:
 
 ```text
-25e48a0ead2232b13102fb3f91c4fc75ca3400160dc05c94cb48ffbdffa548c4
+d63891b6bbc7076b8e7b2b7e8c8e6a8ed346d45f1b2f77c2d37f49a9e21c364a
 ```
 
 `stateful_deep.csv` is an additional fixture from that same reference. Use the
@@ -41,4 +41,4 @@ The generator verifies all three signatures in Python before emitting them:
 python3 tests/data/gen_interop.py /path/to/pinned/shrincs-bip > tests/data/interop.csv
 ```
 
-[Python reference]: https://github.com/SHRINCS/shrincs-bip/tree/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7
+[Python reference]: https://github.com/SHRINCS/shrincs-bip/tree/f6ec72bce4835a4b881a759c464c34c1aeb6d7a8

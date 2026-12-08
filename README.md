@@ -40,4 +40,4 @@ indicator byte. Decode hex or Base64 first if your inputs are text-encoded.
 Verification returns `false` for malformed inputs or invalid signatures and
 requires no signing state.
 
-[spec]: https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7/SHRINCS.md
+[spec]: https://github.com/SHRINCS/shrincs-bip/blob/f6ec72bce4835a4b881a759c464c34c1aeb6d7a8/SHRINCS.md
