@@ -1,9 +1,14 @@
 # shrincs
 
-Experimental Rust verifier for the [draft SHRINCS signature scheme][spec].
-The public API supports stateful and stateless verification only. It does not
-provide key generation, signing, or Bitcoin tapscript integration.
-The crate is `no_std` and does not require an allocator. Not for production use.
+Experimental Rust implementation of the [draft SHRINCS signature scheme][spec].
+Supports key generation (`keygen`), stateful FXMSS and stateless SLH-DSA
+signing (`sign`), public-key extraction (`pubkey_from_seckey`), and verification
+(`verify`). It does not provide CSPRNG sampling, persistent state management,
+or Bitcoin tapscript integration.
+The crate is `no_std`, requires no allocator, and forbids `unsafe`. Neither key
+generation nor signing erases secret intermediates from stack memory (including
+key-derived HMAC buffers and hash state) or provides side-channel hardening.
+Not for production use.
 
 ## Install
 
@@ -11,33 +16,45 @@ The crate is `no_std` and does not require an allocator. Not for production use.
 cargo add shrincs
 ```
 
-## Usage
+## Sign and verify
 
-Given a public key and signature from a compatible SHRINCS implementation,
-read their raw bytes and verify the exact message that was signed:
+This standalone example uses OS randomness via `getrandom`; the `shrincs`
+library itself doesn't depend on it. In your binary project, run:
+
+```sh
+cargo add getrandom@0.3 --features std
+```
+
+Then put this in `src/main.rs`:
 
 ```rust
-use std::{fs, io, process::ExitCode};
+use shrincs::{SEED_SIZE, TreeStructure, keygen, sign, verify};
 
-fn main() -> io::Result<ExitCode> {
-    let message = fs::read("message.bin")?;
-    let signature = fs::read("signature.bin")?;
-    let public_key = fs::read("public-key.bin")?;
-    let context = b""; // Use the same context that was supplied when signing.
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut seed = [0; SEED_SIZE];
+    getrandom::fill(&mut seed)?;
+    let keys = keygen(&seed, TreeStructure::Unbalanced { depth: 0 })?;
 
-    if shrincs::verify(&message, &signature, context, &public_key) {
-        println!("Signature is valid");
-        Ok(ExitCode::SUCCESS)
-    } else {
-        eprintln!("Signature is invalid");
-        Ok(ExitCode::FAILURE)
-    }
+    let message = b"hello";
+    let context = b"my-app";
+    let mut randomness = [0; 16];
+    getrandom::fill(&mut randomness)?;
+
+    // None selects stateless signing; no counter storage is needed.
+    let signature = sign(message, context, &keys.secret, None, Some(&randomness))?;
+    assert!(verify(message, signature.as_bytes(), context, &keys.public));
+    assert!(!verify(b"goodbye", signature.as_bytes(), context, &keys.public));
+    println!("Verified a {}-byte signature", signature.len());
+    Ok(())
 }
 ```
 
-Use the 48-byte public key and the full signature, including its leading
-indicator byte. Decode hex or Base64 first if your inputs are text-encoded.
-Verification returns `false` for malformed inputs or invalid signatures and
-requires no signing state.
+Verify with the original context, the full serialized signature (including its
+indicator byte), and the 48-byte public key.
+
+For stateful signing, see [`examples/full_flow.rs`](examples/full_flow.rs).
+Reserve each counter atomically in durable, rollback-resistant storage **before**
+signing, and never reuse it, even after an error. If the state is uncertain,
+pass `None` to sign statelessly.
 
 [spec]: https://github.com/SHRINCS/shrincs-bip/blob/f6ec72bce4835a4b881a759c464c34c1aeb6d7a8/SHRINCS.md
