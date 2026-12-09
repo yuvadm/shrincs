@@ -1,4 +1,4 @@
-//! SHA-256 tweakable hash shared by the draft's tree operations.
+//! SHA-256 tweakable hash and HMAC primitives shared across keygen, signing, and verification.
 
 use sha2::{Digest, Sha256};
 
@@ -41,4 +41,32 @@ impl TweakHash {
         node.copy_from_slice(&hash.finalize()[..N]);
         node
     }
+}
+
+/// HMAC-SHA256 truncated to `N` bytes, for keys of at most 64 bytes.
+///
+/// Note: intermediate key pads (`padded`, `ipad`, `opad`) and SHA-256 states
+/// are not zeroized on drop.
+pub(crate) fn hmac_sha256_trunc(key: &[u8], parts: &[&[u8]]) -> [u8; N] {
+    debug_assert!(key.len() <= 64);
+    let mut padded = [0u8; 64];
+    padded[..key.len()].copy_from_slice(key);
+
+    let ipad = padded.map(|b| b ^ 0x36);
+    let mut inner = Sha256::new();
+    inner.update(ipad);
+    for part in parts {
+        inner.update(part);
+    }
+    let inner_digest = inner.finalize();
+
+    let opad = padded.map(|b| b ^ 0x5c);
+    let mut outer = Sha256::new();
+    outer.update(opad);
+    outer.update(inner_digest);
+    let digest = outer.finalize();
+
+    let mut out = [0u8; N];
+    out.copy_from_slice(&digest[..N]);
+    out
 }

@@ -2,13 +2,12 @@
 
 use crate::{
     address::Address,
-    params::N,
+    error::Error,
+    params::{MAX_MESSAGE_LEN, N},
     stateful, stateless,
     tweak::TweakHash,
     wire::{PublicKey, Signature},
 };
-
-const MAX_MESSAGE_LEN: u64 = (1 << 61) - 384;
 
 /// Verifies a serialized SHRINCS signature over `message` and `context`.
 ///
@@ -39,11 +38,12 @@ pub fn verify(message: &[u8], signature: &[u8], context: &[u8], public_key: &[u8
     }
 }
 
-pub(crate) fn context_header(message: &[u8], context: &[u8]) -> Option<[u8; 2]> {
+pub(crate) fn context_header(message: &[u8], context: &[u8]) -> Result<[u8; 2], Error> {
     if message.len() as u64 > MAX_MESSAGE_LEN {
-        return None;
+        return Err(Error::MessageTooLong);
     }
-    Some([0, u8::try_from(context.len()).ok()?])
+    let ctx_len = u8::try_from(context.len()).map_err(|_| Error::ContextTooLong)?;
+    Ok([0, ctx_len])
 }
 
 /// Extract `width` bits, most significant bit first, from a complete digit.

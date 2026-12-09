@@ -1,11 +1,24 @@
-//! Draft parameters needed to compute wire sizes.
+//! SHRINCS parameters and derived wire sizes.
 
 pub(crate) const N: usize = 16;
-pub(crate) const KEYGEN_SEED_SIZE: usize = 3 * N;
-pub(crate) const PUBLIC_KEY_SIZE: usize = 3 * N;
-pub(crate) const SECRET_KEY_SIZE: usize = 5 * N + 2;
+
+/// Size in bytes of a SHRINCS key-generation seed (`sk_seed || sk_prf || pk_seed`).
+pub const SEED_SIZE: usize = 3 * N;
+/// Size in bytes of a serialized SHRINCS public key (`pk_seed || sl_root || sf_root`).
+pub const PUBLIC_KEY_SIZE: usize = 3 * N;
+/// Size in bytes of a serialized SHRINCS secret key.
+pub const SECRET_KEY_SIZE: usize = 5 * N + 2;
+/// Maximum length in bytes of a SHRINCS signing/verification context.
+pub const MAX_CONTEXT_SIZE: usize = 255;
+/// Default maximum balanced (BXMSS) tree depth accepted by [`crate::keygen`] and
+/// stateful [`crate::sign`] (at most `2^10 = 1024` WOTS+C leaves).
+pub const DEFAULT_MAX_BALANCED_DEPTH: u8 = 10;
+
 pub(crate) const FXMSS_HEIGHT: u8 = 255;
 pub(crate) const FXMSS_INDEX_BITS: u32 = u64::BITS;
+pub(crate) const FXMSS_SHAPE_UNBALANCED: u8 = 0;
+pub(crate) const FXMSS_SHAPE_BALANCED: u8 = 1;
+pub(crate) const MAX_MESSAGE_LEN: u64 = (1 << 61) - 384;
 
 pub(crate) const WOTS_TW_CHAIN_BITS: usize = 4;
 // WOTS-TW reads complete digits from an N-byte message.
@@ -27,6 +40,12 @@ pub(crate) const WOTS_C_CONSTANT_SUM: u32 =
 pub(crate) const WOTS_C_CHAINS_SIZE: usize = N * WOTS_C_CHAIN_COUNT;
 pub(crate) const WOTS_C_SIGNATURE_SIZE: usize = 2 + WOTS_C_CHAINS_SIZE;
 
+/// Minimum size in bytes of a serialized stateful SHRINCS signature (depth 1).
+pub const STATEFUL_SIGNATURE_MIN_SIZE: usize = 1 + N + 1 + WOTS_C_SIGNATURE_SIZE + N;
+/// Maximum size in bytes of a serialized stateful SHRINCS signature (depth 255).
+pub const STATEFUL_SIGNATURE_MAX_SIZE: usize =
+    1 + N + 8 + WOTS_C_SIGNATURE_SIZE + FXMSS_HEIGHT as usize * N;
+
 pub(crate) const SPHX_LAYER_COUNT: usize = 5;
 pub(crate) const SPHX_XMSS_HEIGHT: usize = 9;
 pub(crate) const SPHX_FORS_HEIGHT: usize = 13;
@@ -46,3 +65,7 @@ pub(crate) const SPHX_XMSS_SIGNATURE_SIZE: usize = WOTS_TW_CHAINS_SIZE + N * SPH
 pub(crate) const HYPERTREE_SIGNATURE_SIZE: usize = SPHX_LAYER_COUNT * SPHX_XMSS_SIGNATURE_SIZE;
 /// Size of the stateless payload, excluding the SHRINCS indicator.
 pub(crate) const SPHX_SIGNATURE_SIZE: usize = N + FORS_SIGNATURE_SIZE + HYPERTREE_SIGNATURE_SIZE;
+/// Exact size in bytes of a serialized stateless SHRINCS signature.
+pub const STATELESS_SIGNATURE_SIZE: usize = 1 + SPHX_SIGNATURE_SIZE;
+
+const _: () = assert!(STATEFUL_SIGNATURE_MAX_SIZE < STATELESS_SIGNATURE_SIZE);
