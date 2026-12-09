@@ -1,0 +1,14 @@
+[package]
+name = "shrincs-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[workspace]
+
+[dependencies]
+shrincs = { path = ".." }
+
+[profile.release]
+overflow-checks = true
