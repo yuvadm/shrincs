@@ -186,17 +186,17 @@ fn fors_node(
 ) -> [u8; N] {
     let keypair = location.leaf;
     if height == 0 {
-        let preimage = hash.hash(
+        let preimage = zeroize::Zeroizing::new(hash.hash(
             location.address(AddressKind::ForsPrf { keypair, index }),
             &[sk_seed],
-        );
+        ));
         return hash.hash(
             location.address(AddressKind::ForsTree {
                 keypair,
                 height: 0,
                 index,
             }),
-            &[&preimage],
+            &[&preimage[..]],
         );
     }
     let left = fors_node(hash, sk_seed, location, height - 1, 2 * index);
@@ -221,14 +221,14 @@ fn fors_sign_into(
     let keypair = location.leaf;
     for (i, tree_out) in out.chunks_exact_mut(FORS_TREE_SIGNATURE_SIZE).enumerate() {
         let idx = ((i as u32) << SPHX_FORS_HEIGHT) | digit(digest, SPHX_FORS_HEIGHT, i);
-        let preimage = hash.hash(
+        let preimage = zeroize::Zeroizing::new(hash.hash(
             location.address(AddressKind::ForsPrf {
                 keypair,
                 index: idx,
             }),
             &[sk_seed],
-        );
-        tree_out[..N].copy_from_slice(&preimage);
+        ));
+        tree_out[..N].copy_from_slice(&preimage[..]);
         for (j, sibling_slot) in tree_out[N..].chunks_exact_mut(N).enumerate() {
             let sibling_idx = (idx >> j) ^ 1;
             sibling_slot.copy_from_slice(&fors_node(
@@ -348,11 +348,11 @@ fn wots_tw_sign_into(
     let keypair = location.leaf;
     for (chain, (slot, stop)) in out.chunks_exact_mut(N).zip(digits).enumerate() {
         let chain = chain as u32;
-        let preimage = hash.hash(
+        let preimage = zeroize::Zeroizing::new(hash.hash(
             location.address(AddressKind::WotsTwPrf { keypair, chain }),
             &[sk_seed],
-        );
-        slot.copy_from_slice(&hash.chain(preimage, 0, stop, |step| {
+        ));
+        slot.copy_from_slice(&hash.chain(*preimage, 0, stop, |step| {
             location.address(AddressKind::WotsTwHash {
                 keypair,
                 chain,

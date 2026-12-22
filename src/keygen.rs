@@ -1,6 +1,7 @@
 //! Deterministic SHRINCS key generation and FXMSS tree structure helpers.
 
 use core::fmt;
+use zeroize::Zeroize;
 
 use crate::address::{Address, AddressKind};
 use crate::error::Error;
@@ -63,6 +64,12 @@ impl TreeStructure {
         }
     }
 
+    /// Check a caller-selected FXMSS leaf budget before key generation or signing.
+    /// Depth zero still constructs one root leaf.
+    pub fn within_leaf_budget(self, max_leaves: u128) -> bool {
+        self.validate().is_ok() && self.stateful_capacity().max(1) <= max_leaves
+    }
+
     pub(crate) const fn is_balanced(self) -> bool {
         matches!(self, Self::Balanced { .. })
     }
@@ -89,12 +96,17 @@ impl TreeStructure {
 }
 
 /// A serialized SHRINCS key pair (`secret`: 82 bytes, `public`: 48 bytes).
-#[derive(Clone, PartialEq, Eq)]
 pub struct Keypair {
     /// Serialized 82-byte SHRINCS secret key.
     pub secret: [u8; SECRET_KEY_SIZE],
     /// Serialized 48-byte SHRINCS public key.
     pub public: [u8; PUBLIC_KEY_SIZE],
+}
+
+impl Drop for Keypair {
+    fn drop(&mut self) {
+        self.secret.zeroize();
+    }
 }
 
 impl fmt::Debug for Keypair {
@@ -118,8 +130,7 @@ pub fn pubkey_from_seckey(secret_key: &[u8; SECRET_KEY_SIZE]) -> [u8; PUBLIC_KEY
 /// enforcing [`DEFAULT_MAX_BALANCED_DEPTH`].
 ///
 /// The seed must come from a CSPRNG for non-test keys. This function does not
-/// sample randomness, erase secret intermediates from stack memory, or provide
-/// side-channel hardening.
+/// sample randomness or provide side-channel hardening. Stack erasure is best effort.
 pub fn keygen(seed: &[u8; SEED_SIZE], structure: TreeStructure) -> Result<Keypair, Error> {
     keygen_with_max_balanced_depth(seed, structure, DEFAULT_MAX_BALANCED_DEPTH)
 }
@@ -130,8 +141,7 @@ pub fn keygen(seed: &[u8; SEED_SIZE], structure: TreeStructure) -> Result<Keypai
 /// key generations; choose `max_balanced_depth` accordingly to prevent DoS.
 ///
 /// The seed must come from a CSPRNG for non-test keys. This function does not
-/// sample randomness, erase secret intermediates from stack memory, or provide
-/// side-channel hardening.
+/// sample randomness or provide side-channel hardening. Stack erasure is best effort.
 pub fn keygen_with_max_balanced_depth(
     seed: &[u8; SEED_SIZE],
     structure: TreeStructure,
@@ -185,8 +195,10 @@ pub(crate) fn xmss_node(
         let mut tips = [0; WOTS_TW_CHAINS_SIZE];
         for (i, tip) in tips.chunks_exact_mut(N).enumerate() {
             let chain = i as u32;
-            let preimage = hash.hash(address(AddressKind::WotsTwPrf { keypair, chain }), &[seed]);
-            tip.copy_from_slice(&hash.chain(preimage, 0, WOTS_TW_CHAIN_MAX, |step| {
+            let preimage = zeroize::Zeroizing::new(
+                hash.hash(address(AddressKind::WotsTwPrf { keypair, chain }), &[seed]),
+            );
+            tip.copy_from_slice(&hash.chain(*preimage, 0, WOTS_TW_CHAIN_MAX, |step| {
                 address(AddressKind::WotsTwHash {
                     keypair,
                     chain,
@@ -268,8 +280,8 @@ pub(crate) fn fxmss_leaf(
             depth: tree.depth(),
             chain,
         });
-        let preimage = hash.hash(prf, &[seed]);
-        tip.copy_from_slice(&hash.chain(preimage, 0, WOTS_C_CHAIN_MAX, |step| {
+        let preimage = zeroize::Zeroizing::new(hash.hash(prf, &[seed]));
+        tip.copy_from_slice(&hash.chain(*preimage, 0, WOTS_C_CHAIN_MAX, |step| {
             address(AddressKind::WotsCHash { chain, hash: step })
         }));
     }
