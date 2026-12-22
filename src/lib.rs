@@ -7,8 +7,8 @@
 //! This crate is `no_std`, requires no allocator, and uses `#![forbid(unsafe_code)]`.
 //! It follows a draft specification and is not intended for production use:
 //! callers are responsible for CSPRNG seed sampling and atomic, durable
-//! stateful counter management, and neither key generation nor signing erases
-//! secret intermediates from stack memory or provides side-channel hardening.
+//! stateful counter management. The optional `getrandom` feature provides OS
+//! randomness. Stack erasure is best effort; there is no side-channel hardening.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -20,6 +20,8 @@ mod address;
 mod error;
 mod keygen;
 mod params;
+#[cfg(feature = "getrandom")]
+pub mod randomized;
 mod sign;
 mod stateful;
 mod stateless;

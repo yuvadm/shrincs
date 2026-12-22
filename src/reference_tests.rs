@@ -151,13 +151,13 @@ fn key_generation_rejects_invalid_or_unaffordable_structures() {
         );
     }
     assert_eq!(
-        keygen(&seed, TreeStructure::Balanced { depth: 65 }),
-        Err(Error::InvalidStructure)
+        keygen(&seed, TreeStructure::Balanced { depth: 65 }).unwrap_err(),
+        Error::InvalidStructure
     );
     for depth in [11, 64] {
         assert_eq!(
-            keygen(&seed, TreeStructure::Balanced { depth }),
-            Err(Error::BalancedDepthLimit)
+            keygen(&seed, TreeStructure::Balanced { depth }).unwrap_err(),
+            Error::BalancedDepthLimit
         );
     }
 }

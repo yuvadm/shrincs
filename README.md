@@ -3,45 +3,39 @@
 Experimental Rust implementation of the [draft SHRINCS signature scheme][spec].
 Supports key generation (`keygen`), stateful FXMSS and stateless SLH-DSA
 signing (`sign`), public-key extraction (`pubkey_from_seckey`), and verification
-(`verify`). It does not provide CSPRNG sampling, persistent state management,
-or Bitcoin tapscript integration.
-The crate is `no_std`, requires no allocator, and forbids `unsafe`. Neither key
-generation nor signing erases secret intermediates from stack memory (including
-key-derived HMAC buffers and hash state) or provides side-channel hardening.
+(`verify`). The optional `getrandom` feature provides `randomized::keygen` and
+`randomized::sign` with OS randomness, counter reservation via `CounterStore`,
+and verification before signature release. The application must serialize and
+persist reservations across all signers. The example uses a fresh ephemeral key.
+
+The crate is `no_std`, requires no allocator, and forbids `unsafe`. `Keypair`
+wipes its secret on drop. Callers must wipe their own seeds and secret copies.
+Stack erasure is best effort; there is no side-channel hardening.
+For untrusted tree parameters, check `TreeStructure::within_leaf_budget` before
+raising the default balanced depth cap.
 Not for production use.
 
 ## Install
 
 ```sh
-cargo add shrincs
+cargo add shrincs --features getrandom
 ```
 
 ## Sign and verify
 
-This standalone example uses OS randomness via `getrandom`; the `shrincs`
-library itself doesn't depend on it. In your binary project, run:
-
-```sh
-cargo add getrandom@0.3 --features std
-```
-
-Then put this in `src/main.rs`:
+This example uses OS randomness for key generation and stateless signing.
 
 ```rust
-use shrincs::{SEED_SIZE, TreeStructure, keygen, sign, verify};
+use shrincs::{TreeStructure, randomized, verify};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut seed = [0; SEED_SIZE];
-    getrandom::fill(&mut seed)?;
-    let keys = keygen(&seed, TreeStructure::Unbalanced { depth: 0 })?;
+fn main() -> Result<(), randomized::SigningError> {
+    let keys = randomized::keygen(TreeStructure::Unbalanced { depth: 0 })?;
 
     let message = b"hello";
     let context = b"my-app";
-    let mut randomness = [0; 16];
-    getrandom::fill(&mut randomness)?;
 
     // None selects stateless signing; no counter storage is needed.
-    let signature = sign(message, context, &keys.secret, None, Some(&randomness))?;
+    let signature = randomized::sign(message, context, &keys, None)?;
     assert!(verify(message, signature.as_bytes(), context, &keys.public));
     assert!(!verify(b"goodbye", signature.as_bytes(), context, &keys.public));
     println!("Verified a {}-byte signature", signature.len());

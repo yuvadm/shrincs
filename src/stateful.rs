@@ -106,15 +106,15 @@ pub(crate) fn sign_into(
     };
     for (chain, (slot, stop)) in chains_out.chunks_exact_mut(N).zip(digits).enumerate() {
         let chain = chain as u32;
-        let preimage = hash.hash(
+        let preimage = zeroize::Zeroizing::new(hash.hash(
             address(AddressKind::WotsCPrf {
                 balanced: tree.is_balanced(),
                 depth: tree.depth(),
                 chain,
             }),
             &[sk_seed],
-        );
-        slot.copy_from_slice(&hash.chain(preimage, 0, stop, |step| {
+        ));
+        slot.copy_from_slice(&hash.chain(*preimage, 0, stop, |step| {
             address(AddressKind::WotsCHash { chain, hash: step })
         }));
     }
@@ -149,12 +149,12 @@ fn prf_msg_sf(
     sl_root: &[u8; N],
     message: &[u8],
 ) -> [u8; N] {
-    let mut key = [0xffu8; 64];
+    let mut key = zeroize::Zeroizing::new([0xffu8; 64]);
     key[..N].copy_from_slice(sk_prf);
     let height = [leaf_height];
     let index = leaf_index.to_be_bytes();
     hmac_sha256_trunc(
-        &key,
+        &key[..],
         &[pk_seed, &height, &index, &header, context, sl_root, message],
     )
 }

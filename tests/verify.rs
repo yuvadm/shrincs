@@ -54,3 +54,55 @@ fn public_api_keygen_sign_verify_roundtrip() {
     assert_eq!(sl_sig.len(), STATELESS_SIGNATURE_SIZE);
     assert!(verify(b"fallback", &sl_sig, ctx, &pair.public));
 }
+
+#[test]
+fn leaf_budget_covers_both_shapes_and_rejects_invalid_depths() {
+    use TreeStructure::{Balanced, Unbalanced};
+
+    for (tree, leaves) in [
+        (Unbalanced { depth: 0 }, 1),
+        (Unbalanced { depth: 255 }, 256),
+        (Balanced { depth: 64 }, 1u128 << 64),
+    ] {
+        assert!(tree.within_leaf_budget(leaves));
+        assert!(!tree.within_leaf_budget(leaves - 1));
+    }
+    assert!(!Balanced { depth: 65 }.within_leaf_budget(u128::MAX));
+}
+
+#[cfg(feature = "getrandom")]
+#[test]
+fn reservations_fail_closed_and_exhaustion_is_hedged() {
+    use shrincs::randomized::{CounterStore, SigningError, keygen, sign};
+
+    struct Store([u8; PUBLIC_KEY_SIZE], Result<Option<u64>, SigningError>);
+    impl CounterStore for Store {
+        fn reserve(
+            &mut self,
+            public: &[u8; PUBLIC_KEY_SIZE],
+            capacity: u128,
+        ) -> Result<Option<u64>, SigningError> {
+            assert_eq!(*public, self.0);
+            assert_eq!(capacity, 2);
+            core::mem::replace(&mut self.1, Err(SigningError::StateUnavailable))
+        }
+    }
+
+    let keys = keygen(TreeStructure::Unbalanced { depth: 1 }).unwrap();
+    let mut store = Store(keys.public, Ok(Some(1)));
+    let issue = |store: &mut Store| sign(b"message", b"", &keys, Some(store));
+    assert!(issue(&mut store).unwrap().is_stateful());
+    assert!(matches!(
+        issue(&mut store),
+        Err(SigningError::StateUnavailable)
+    ));
+    store.1 = Ok(Some(2));
+    assert!(matches!(
+        issue(&mut store),
+        Err(SigningError::InvalidCounter)
+    ));
+    store.1 = Ok(None);
+    let fallback = issue(&mut store).unwrap();
+    assert!(fallback.is_stateless());
+    assert_ne!(fallback, sign(b"message", b"", &keys, None).unwrap());
+}

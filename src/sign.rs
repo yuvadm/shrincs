@@ -102,6 +102,8 @@ fn select_leaf(tree: TreeStructure, state_ctr: Option<u64>) -> Option<(u64, u8)>
     }
 }
 
+/// Low-level raw-counter API. Prefer `randomized::sign` with the `getrandom` feature.
+///
 /// Signs `message` and `context` with `secret_key`, enforcing
 /// [`DEFAULT_MAX_BALANCED_DEPTH`] for stateful balanced trees.
 ///
@@ -124,10 +126,7 @@ fn select_leaf(tree: TreeStructure, state_ctr: Option<u64>) -> Option<(u64, u8)>
 /// - **Hedged stateless signing:** For stateless signing, passing 16 bytes from
 ///   a CSPRNG in `opt_rand` (hedged mode) is recommended to harden against
 ///   fault attacks.
-/// - **Secret memory and side channels:** This function does **not** erase
-///   secret intermediates from stack memory (including key-derived HMAC
-///   buffers, WOTS/FORS preimages, and SHA-256 hash state) and is not hardened
-///   against timing or other side-channel attacks.
+/// - Stack erasure is best effort. This function is not side-channel hardened.
 pub fn sign(
     message: &[u8],
     context: &[u8],
@@ -145,6 +144,8 @@ pub fn sign(
     )
 }
 
+/// Low-level raw-counter API. Prefer `randomized::sign` with the `getrandom` feature.
+///
 /// Signs `message` and `context` with an explicit `max_balanced_depth` work cap
 /// for stateful BXMSS authentication-path generation.
 ///
@@ -165,10 +166,7 @@ pub fn sign(
 /// - **Hedged stateless signing:** For stateless signing, passing 16 bytes from
 ///   a CSPRNG in `opt_rand` (hedged mode) is recommended to harden against
 ///   fault attacks.
-/// - **Secret memory and side channels:** This function does **not** erase
-///   secret intermediates from stack memory (including key-derived HMAC
-///   buffers, WOTS/FORS preimages, and SHA-256 hash state) and is not hardened
-///   against timing or other side-channel attacks.
+/// - Stack erasure is best effort. This function is not side-channel hardened.
 pub fn sign_with_max_balanced_depth(
     message: &[u8],
     context: &[u8],
